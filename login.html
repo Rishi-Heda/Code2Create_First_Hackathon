@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login - AI Email Organizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* --- General Body Styles --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #1a1a2e; /* Fallback color */
+      background-image: linear-gradient(45deg, #16213e, #0f3460, #1a1a2e);
+      color: #e0e0e0;
+      overflow: hidden;
+    }
+
+    /* --- Glassmorphism Login Container --- */
+    .login-container {
+      width: 100%;
+      max-width: 400px;
+      padding: 40px 30px;
+      background: rgba(255, 255, 255, 0.05); /* Semi-transparent background */
+      border-radius: 16px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(10px); /* The frosted glass effect! */
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: center;
+    }
+
+    /* --- Header --- */
+    .login-header h1 {
+      font-weight: 600;
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .login-header p {
+      color: #a7a7a7;
+      margin-bottom: 30px;
+    }
+
+    /* --- Input Fields and Icons --- */
+    .input-group {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 15px 15px 15px 50px; /* Make space for the icon */
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 1rem;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .input-field::placeholder {
+      color: #888;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: #5372f0;
+      box-shadow: 0 0 10px rgba(83, 114, 240, 0.5);
+    }
+    
+    .input-icon {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      color: #a7a7a7;
+    }
+
+    /* --- Login Button --- */
+    .login-button {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 8px;
+      background: #5372f0;
+      background-image: linear-gradient(45deg, #5372f0, #735ae8);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.3s ease;
+      margin-top: 10px; /* Added margin for better spacing */
+    }
+
+    .login-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(83, 114, 240, 0.4);
+    }
+
+    .login-button:disabled {
+        background: #555;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    /* --- Status Message --- */
+    #statusMessage {
+        margin-top: 20px;
+        min-height: 1.2em; /* Reserve space to prevent layout shift */
+        font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-container">
+    <div class="login-header">
+      <h1>Welcome Back</h1>
+      <p>Enter your email to continue</p>
+    </div>
+
+    <form class="login-form" id="loginForm">
+      <div class="input-group">
+        <span class="input-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M1.946 9.315c-.522-.174-.527-.455.01-.634l19.087-6.362c.529-.176.832.12.684.638l-5.454 19.086c-.15.529-.455.547-.679.045L12 14l6-8-8 6-8.054-2.685z"></path></svg>
+        </span>
+        <input type="email" id="email" name="email" class="input-field" placeholder="Enter your email" required>
+      </div>
+
+      <button type="submit" class="login-button" id="loginButton">Continue</button>
+      <button type="button" class="login-button" id="doneButton" style="display: none;">Done</button>
+      
+      <p id="statusMessage"></p>
+    </form>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const loginButton = document.getElementById('loginButton');
+    const statusMessage = document.getElementById('statusMessage');
+    // ADDED: Reference to the new "Done" button
+    const doneButton = document.getElementById('doneButton');
+
+    loginForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      const email = document.getElementById('email').value;
+      
+      loginButton.disabled = true;
+      loginButton.textContent = 'Processing...';
+      statusMessage.textContent = 'Please check your browser to authorize access to your Gmail account...';
+      statusMessage.style.color = '#e0e0e0';
+
+
+      fetch('http://127.0.0.1:5000/fetch-emails', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: email }),
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(err => { throw new Error(err.error || 'Server error') });
+        }
+        return response.json();
+      })
+      .then(data => {
+        console.log('Success:', data);
+        statusMessage.textContent = data.message;
+        statusMessage.style.color = '#4ade80'; // Bright Green
+        
+        // MODIFIED: Hide the original button and show the new one
+        loginButton.style.display = 'none';
+        doneButton.style.display = 'block';
+      })
+      .catch((error) => {
+        console.error('Error:', error);
+        statusMessage.textContent = 'Error: ' + error.message;
+        statusMessage.style.color = '#f87171'; // Bright Red
+
+        // MODIFIED: Re-enable the original button only on error
+        loginButton.disabled = false;
+        loginButton.textContent = 'Continue';
+      });
+    });
+
+    // ADDED: Event listener for the "Done" button to redirect
+    doneButton.addEventListener('click', function() {
+        window.location.href = 'dashboard.html';
+    });
+  </script>
+
+</body>
+</html>

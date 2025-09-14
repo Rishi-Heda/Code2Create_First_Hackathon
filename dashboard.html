@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inboxtract Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Custom CSS for transitions and scrollbars */
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .section-content {
+      max-height: 80vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 #1e293b;
+    }
+    .section-content::-webkit-scrollbar {
+      width: 8px;
+    }
+    .section-content::-webkit-scrollbar-track {
+      background: #1e293b;
+      border-radius: 10px;
+    }
+    .section-content::-webkit-scrollbar-thumb {
+      background-color: #475569;
+      border-radius: 10px;
+      border: 2px solid #1e293b;
+    }
+    /* Dynamic Effects */
+    .section-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .section-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+    }
+    tr.hoverable-row {
+      transition: background-color 0.2s ease-in-out, transform 0.2s ease;
+    }
+    tr.hoverable-row:hover {
+      background-color: #1a2a40; /* A slightly lighter navy for hover */
+      transform: scale(1.01);
+    }
+    /* Hide the default details arrow */
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    .calendar-day {
+        width: 14.28%;
+        padding: 0.5rem;
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.875rem;
+    }
+    .calendar-header {
+      grid-template-columns: repeat(7, 1fr);
+    }
+    /* Button Effects */
+    .animated-button {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .animated-button:active {
+      transform: scale(0.95);
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Custom Checkbox Styling */
+    .custom-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      height: 1rem;
+      width: 1rem;
+      background-color: #334155;
+      border-radius: 0.25rem;
+      border: 1px solid #475569;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease-in-out;
+    }
+    .custom-checkbox:hover {
+      box-shadow: 0 0 8px rgba(65, 185, 237, 0.5); /* Blue glow on hover */
+      border-color: #38bdf8;
+    }
+    .custom-checkbox:checked {
+      background-color: #38bdf8;
+      border-color: #38bdf8;
+    }
+    .custom-checkbox:checked::before {
+      content: '✓'; /* Checkmark symbol */
+      display: block;
+      color: white;
+      text-align: center;
+      line-height: 1rem;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+    /* Dropdown Hover Effect */
+    .custom-dropdown:hover {
+        background-color: #334155;
+    }
+    /* Calendar Day Effects */
+    .calendar-day.hoverable-day:hover {
+        transform: scale(1.1);
+        box-shadow: 0 0 10px rgba(65, 185, 237, 0.7);
+        z-index: 10;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4 sm:p-8 md:p-12">
+
+  <!-- Header Section -->
+  <header class="bg-slate-800 rounded-xl p-6 sm:p-8 shadow-lg flex flex-col sm:flex-row justify-between items-center mb-8">
+    <div class="flex items-center space-x-4 mb-4 sm:mb-0">
+      <div class="branding text-xs font-bold bg-sky-600 text-white px-3 py-1 rounded-full">
+        Team Cactus
+      </div>
+      <h2 id="userGreeting" class="text-xl sm:text-2xl font-semibold text-white">Welcome!</h2>
+    </div>
+    <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4">
+      <button onclick="logout()" class="logout-btn bg-red-600 hover:bg-red-700 transition-colors text-white font-medium py-2 px-4 rounded-full shadow-md animated-button">
+        <div class="flex items-center space-x-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Change Account</span>
+        </div>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Sections -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+    <!-- Section 3: Deadlines Table -->
+    <div class="bg-slate-800 rounded-xl p-6 shadow-lg md:col-span-2 section-card">
+      <h3 class="text-md sm:text-lg font-bold mb-4 text-white flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><path d="M12 14v4"/><path d="M10 2c-5 0-9 4-9 9s4 9 9 9 9-4 9-9-4-9-9-9Z"/></svg>
+        <span>Deadlines</span>
+      </h3>
+      <div class="section-content">
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-700">
+              <th class="py-2 px-3 text-sm font-semibold text-left">Task</th>
+              <th class="py-2 px-3 text-sm font-semibold text-left">Due Date</th>
+              <th class="py-2 px-3 text-sm font-semibold text-left">Status</th>
+            </tr>
+          </thead>
+          <tbody id="deadlineTable"></tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- Section 5: Email Summary Report (NEW) -->
+    <div class="bg-slate-800 rounded-xl p-6 shadow-lg md:col-span-2 section-card">
+      <h3 class="text-md sm:text-lg font-bold mb-4 text-white flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
+        <span>Email Summary Report</span>
+      </h3>
+      <div class="section-content">
+        <div id="reportContainer" class="space-y-4">
+          <!-- Report items will be generated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 1: All Events Table -->
+    <div class="bg-slate-800 rounded-xl p-6 shadow-lg md:col-span-2 section-card">
+      <h3 class="text-md sm:text-lg font-bold mb-4 text-white flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-check-2"><path d="M21 14V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="6" y2="6"/><path d="m16 20 2 2 4-4"/></svg>
+        <span>All Events</span>
+      </h3>
+      <div class="section-content">
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-700">
+              <th class="py-2 px-3 text-xs font-semibold text-left">Select</th>
+              <th class="py-2 px-3 text-xs font-semibold text-left">Title</th>
+              <th class="py-2 px-3 text-xs font-semibold text-left">Genre</th>
+              <th class="py-2 px-3 text-xs font-semibold text-left">Date</th>
+              <th class="py-2 px-3 text-xs font-semibold text-left">Venue</th>
+              <th class="py-2 px-3 text-xs font-semibold text-left">Description</th>
+            </tr>
+          </thead>
+          <tbody id="eventTable">
+            <!-- Rows will be generated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- New container for the last two sections with a flexible layout on large screens -->
+    <div class="md:col-span-2 grid grid-cols-1 lg:flex lg:space-x-6 gap-6">
+      <!-- Section 2: Selected Events Table -->
+      <div class="bg-slate-800 rounded-xl p-6 shadow-lg section-card lg:w-3/5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-md sm:text-lg font-bold text-white flex items-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-star"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Selected Events</span>
+          </h3>
+          <button onclick="clearSelected()" class="bg-slate-700 hover:bg-slate-600 transition-colors text-white font-medium py-1 px-3 rounded-full text-xs animated-button">Clear All</button>
+        </div>
+        <div class="section-content">
+          <table class="w-full table-auto">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-700">
+                <th class="py-2 px-3 text-xs font-semibold text-left">Title</th>
+                <th class="py-2 px-3 text-xs font-semibold text-left">Genre</th>
+                <th class="py-2 px-3 text-xs font-semibold text-left">Date</th>
+                <th class="py-2 px-3 text-xs font-semibold text-left">Venue</th>
+                <th class="py-2 px-3 text-xs font-semibold text-left">Description</th>
+              </tr>
+            </thead>
+            <tbody id="selectedTable"></tbody>
+          </table>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 4: Calendar -->
+      <div class="bg-slate-800 rounded-xl p-6 shadow-lg section-card lg:w-2/5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-md sm:text-lg font-bold text-white flex items-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
+            <span>Calendar</span>
+          </h3>
+          <div class="flex space-x-2">
+            <button onclick="changeMonth(-1)" class="p-1 rounded-full bg-slate-700 hover:bg-slate-600 transition-colors animated-button">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button onclick="changeMonth(1)" class="p-1 rounded-full bg-slate-700 hover:bg-slate-600 transition-colors animated-button">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <!-- Calendar Legend -->
+        <div class="flex justify-center items-center space-x-4 mb-4 text-xs font-medium text-slate-300">
+          <div class="flex items-center space-x-1">
+            <span class="w-3 h-3 rounded-full bg-sky-600"></span>
+            <span>Events</span>
+          </div>
+          <div class="flex items-center space-x-1">
+            <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+            <span>Deadlines</span>
+          </div>
+        </div>
+        <div class="bg-slate-700 rounded-lg p-4">
+          <h4 id="currentMonth" class="text-sm font-bold text-center mb-4"></h4>
+          <div id="calendarDaysOfWeek" class="grid calendar-header text-center text-slate-400 font-semibold mb-2 text-xs">
+            <div class="calendar-day">Su</div>
+            <div class="calendar-day">Mo</div>
+            <div class="calendar-day">Tu</div>
+            <div class="calendar-day">We</div>
+            <div class="calendar-day">Th</div>
+            <div class="calendar-day">Fr</div>
+            <div class="calendar-day">Sa</div>
+          </div>
+          <div id="calendarGrid" class="grid calendar-header text-center">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    fetch("report.json").then(response => {
+      if (!response.ok) {
+        throw new Error("HTTP error " + response.status);
+      }
+      return response.json();
+    }).then(data => {
+      console.log("Report Data:", data);
+    }).catch(error => {
+      console.error("Error fetching report.json:", error);
+    });
+    // Lucide icon library initialization
+    lucide.createIcons();
+    
+    // Global variables to hold data loaded from the report
+    let events = [];
+    let deadlines = [];
+
+    // Get references to DOM elements
+    const eventTable = document.getElementById("eventTable");
+    const selectedTable = document.getElementById("selectedTable");
+    const deadlineTable = document.getElementById("deadlineTable");
+    const calendarGrid = document.getElementById("calendarGrid");
+    const currentMonthElement = document.getElementById("currentMonth");
+
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+
+    /**
+     * Creates the HTML for the collapsible description box.
+     * @param {string[]} descriptions - Array of description strings.
+     * @returns {string} The HTML string for the details element.
+     */
+    function createDescriptionBox(descriptions) {
+      if (!descriptions || descriptions.length === 0) return '';
+      const listItems = descriptions.map(desc => `<li class="text-xs">${desc}</li>`).join("");
+      return `
+        <details class="group bg-slate-700 text-slate-200 p-2 rounded-md transition-colors duration-200 hover:bg-slate-600">
+          <summary class="flex items-center justify-between font-bold cursor-pointer text-xs">
+            <span>View Details</span>
+            <svg class="w-4 h-4 transition-transform duration-300 group-open:rotate-180" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <ul class="list-disc list-inside mt-2 space-y-1">
+            ${listItems}
+          </ul>
+        </details>
+      `;
+    }
+
+    /**
+     * Populates the "All Events" table with data.
+     */
+    function renderEventTable() {
+      eventTable.innerHTML = '';
+      events.forEach((event, index) => {
+        const row = document.createElement("tr");
+        row.classList.add('border-b', 'border-slate-700', 'hoverable-row');
+        row.innerHTML = `
+          <td class="py-2 px-3">
+            <input type="checkbox" onchange="handleSelect(this, ${index})" class="custom-checkbox">
+          </td>
+          <td class="py-2 px-3 text-xs">${event.title}</td>
+          <td class="py-2 px-3 text-xs">${event.genre}</td>
+          <td class="py-2 px-3 text-xs">${event.date}</td>
+          <td class="py-2 px-3 text-xs">${event.venue}</td>
+          <td class="py-2 px-3 text-xs">${createDescriptionBox(event.descriptions)}</td>
+        `;
+        eventTable.appendChild(row);
+      });
+    }
+
+    /**
+     * Handles the selection/deselection of events.
+     * @param {HTMLInputElement} checkbox - The checkbox element.
+     * @param {number} index - The index of the event in the events array.
+     */
+    function handleSelect(checkbox, index) {
+      const existingRow = selectedTable.querySelector(`tr[data-index="${index}"]`);
+      if (checkbox.checked && !existingRow) {
+        const event = events[index];
+        const row = document.createElement("tr");
+        row.setAttribute("data-index", index);
+        row.classList.add('border-b', 'border-slate-700', 'hoverable-row');
+        row.innerHTML = `
+          <td class="py-2 px-3 text-xs">${event.title}</td>
+          <td class="py-2 px-3 text-xs">${event.genre}</td>
+          <td class="py-2 px-3 text-xs">${event.date}</td>
+          <td class="py-2 px-3 text-xs">${event.venue}</td>
+          <td class="py-2 px-3 text-xs">${createDescriptionBox(event.descriptions)}</td>
+        `;
+        selectedTable.appendChild(row);
+      } else if (!checkbox.checked && existingRow) {
+        selectedTable.removeChild(existingRow);
+      }
+    }
+
+    /**
+     * Clears all selected events from the table and unchecks checkboxes.
+     */
+    function clearSelected() {
+        selectedTable.innerHTML = '';
+        const checkboxes = eventTable.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(checkbox => checkbox.checked = false);
+    }
+    
+    /**
+     * Populates the "Deadlines" table with data and adds a dropdown for status.
+     */
+    function renderDeadlinesTable() {
+      deadlineTable.innerHTML = '';
+      const statuses = ["Pending", "In Progress", "Completed"];
+      deadlines.forEach(item => {
+        const row = document.createElement("tr");
+        row.classList.add('border-b', 'border-slate-700', 'hoverable-row');
+        const optionsHtml = statuses.map(status => `
+          <option value="${status}" ${item.status === status ? 'selected' : ''}>${status}</option>
+        `).join('');
+
+        row.innerHTML = `
+          <td class="py-2 px-3 text-sm">${item.task}</td>
+          <td class="py-2 px-3 text-sm">${item.dueDate}</td>
+          <td class="py-2 px-3 text-sm">
+            <select class="custom-dropdown bg-slate-700 text-slate-200 rounded-md p-1 text-sm focus:ring-sky-500 focus:border-sky-500 focus:outline-none transition-colors duration-200">
+              ${optionsHtml}
+            </select>
+          </td>
+        `;
+        deadlineTable.appendChild(row);
+      });
+    }
+
+    /**
+     * Renders the calendar for the current month.
+     */
+    function renderCalendar() {
+      calendarGrid.innerHTML = '';
+      const today = new Date();
+      const firstDay = new Date(currentYear, currentMonth, 1);
+      const lastDay = new Date(currentYear, currentMonth + 1, 0);
+      const startDate = new Date(firstDay);
+      startDate.setDate(firstDay.getDate() - firstDay.getDay());
+
+      const eventDates = events.map(e => e.date);
+      const deadlineDates = deadlines.map(d => d.dueDate);
+
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      currentMonthElement.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+
+      while (startDate <= lastDay) {
+        for (let i = 0; i < 7; i++) {
+          const day = document.createElement("div");
+          day.classList.add('calendar-day');
+          const dateString = startDate.toISOString().slice(0, 10);
+
+          if (startDate.getMonth() === currentMonth) {
+            day.textContent = startDate.getDate();
+            day.classList.add('text-slate-100', 'font-medium', 'hoverable-day');
+
+            const isEventDay = eventDates.includes(dateString);
+            const isDeadlineDay = deadlineDates.includes(dateString);
+
+            if (isEventDay && isDeadlineDay) {
+              day.classList.add('bg-gradient-to-r', 'from-sky-600', 'to-orange-500', 'rounded-full', 'text-white', 'font-bold');
+            } else if (isEventDay) {
+              day.classList.add('bg-sky-600', 'rounded-full', 'text-white', 'font-bold');
+            } else if (isDeadlineDay) {
+              day.classList.add('bg-orange-500', 'rounded-full', 'text-white', 'font-bold');
+            }
+
+            // Highlight today's date
+            if (startDate.getFullYear() === today.getFullYear() && startDate.getMonth() === today.getMonth() && startDate.getDate() === today.getDate()) {
+              day.classList.add('border-2', 'border-white');
+            }
+
+          } else {
+            day.classList.add('text-slate-600', 'cursor-not-allowed');
+          }
+          calendarGrid.appendChild(day);
+          startDate.setDate(startDate.getDate() + 1);
+        }
+      }
+    }
+    
+    /**
+     * Renders the dedicated email summary report section.
+     */
+    function renderReportSection(reportData) {
+      const reportContainer = document.getElementById('reportContainer');
+      reportContainer.innerHTML = ''; // Clear previous content
+      if (!reportData || reportData.length === 0) {
+        reportContainer.innerHTML = '<p class="text-slate-400">No summary data found.</p>';
+        return;
+      }
+      reportData.forEach(item => {
+        const detailsHtml = item.details.map(detail => `<li class="text-xs text-slate-300">${detail}</li>`).join('');
+        const itemHtml = `
+              <div class="bg-slate-700 p-4 rounded-lg transition-all duration-300 hover:bg-slate-600 hover:shadow-xl">
+                <h4 class="font-bold text-sky-400">${item.title}</h4>
+                <p class="text-xs text-slate-400 mb-1">From: ${item.from || 'N/A'} | Date: ${item.date || 'N/A'}</p>
+                <p class="text-sm my-2">${item.summary || 'No summary available.'}</p>
+                ${detailsHtml ? `<ul class="list-disc list-inside mt-2 space-y-1">${detailsHtml}</ul>` : ''}
+              </div>
+            `;
+        reportContainer.innerHTML += itemHtml;
+      });
+    }
+
+    /**
+     * Fetches report.json, processes it to populate events and deadlines, 
+     * and then calls all the render functions.
+     */
+    function loadAndRenderData() {
+        fetch('report.json')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(reportData => {
+                const loadedEvents = [];
+                const loadedDeadlines = [];
+
+                reportData.forEach(item => {
+                    let eventDate = item.date;
+                    let isAlsoEvent = true;
+
+                    if (item.details) {
+                        item.details.forEach(detail => {
+                            const deadlineMatch = detail.match(/(?:Deadline|End Date\/Deadline):\s*(\d{4}-\d{2}-\d{2})/);
+                            const startDateMatch = detail.match(/Start Date:\s*(\d{4}-\d{2}-\d{2})/);
+                            
+                            if (deadlineMatch && deadlineMatch[1]) {
+                                loadedDeadlines.push({
+                                    task: item.title,
+                                    dueDate: deadlineMatch[1],
+                                    status: 'Pending'
+                                });
+                                isAlsoEvent = false;
+                            }
+                            if (startDateMatch && startDateMatch[1]){
+                                eventDate = startDateMatch[1];
+                            }
+                        });
+                    }
+                    
+                    if (isAlsoEvent) {
+                        loadedEvents.push({
+                            title: item.title,
+                            genre: "From Email",
+                            date: eventDate,
+                            venue: item.from || 'N/A',
+                            descriptions: item.summary ? [item.summary, ...item.details] : [...item.details]
+                        });
+                    }
+                });
+
+                // Update the global variables with the loaded data
+                events = loadedEvents;
+                deadlines = loadedDeadlines;
+
+                // Call all rendering functions to populate the UI
+                renderEventTable();
+                renderDeadlinesTable();
+                renderCalendar();
+                renderReportSection(reportData);
+            })
+            .catch(error => {
+                console.error('Error fetching or processing report:', error);
+                const errorMessage = '<p class="text-red-400 p-4 text-center">Could not load data from report.json. Please ensure the file exists and the Python script has been run.</p>';
+                document.getElementById('reportContainer').innerHTML = errorMessage;
+                document.getElementById('eventTable').innerHTML = `<tr><td colspan="6">${errorMessage}</td></tr>`;
+                document.getElementById('deadlineTable').innerHTML = `<tr><td colspan="3">${errorMessage}</td></tr>`;
+            });
+    }
+
+
+    /**
+     * Changes the month displayed in the calendar.
+     * @param {number} offset - The number of months to change (e.g., -1 for previous, 1 for next).
+     */
+    function changeMonth(offset) {
+      currentMonth += offset;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      } else if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      renderCalendar();
+    }
+
+    // Display login info from sessionStorage
+    const email = sessionStorage.getItem('email');
+    const greeting = document.getElementById('userGreeting');
+
+    if (email) {
+      const name = email.split("@")[0];
+      greeting.textContent = `Welcome, ${name} (${email})`;
+    } else {
+      greeting.textContent = 'Welcome, Guest';
+    }
+
+    /**
+     * Clears session storage and redirects to a login page.
+     */
+    function logout() {
+      sessionStorage.clear();
+      // NOTE: Update this to your login page filename.
+      window.location.href = "website_login_1 - Copy.html";
+    }
+
+    // Initial data load and render of all components
+    loadAndRenderData();
+  </script>
+</body>
+</html>
